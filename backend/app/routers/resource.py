@@ -215,6 +215,42 @@ def warning_to_drill_to_education() -> dict[str, Any]:
 
 
 # ═══════════════════════════════════════════════════════════════
+# 现场复查对账端点（同样必须在 /{module} 之前定义）
+# ═══════════════════════════════════════════════════════════════
+
+@router.get("/recheck/handover/{handover_no}")
+def recheck_handover(handover_no: str) -> dict[str, Any]:
+    """按交接班编号回查交班前已经有效的检查与检查人。"""
+    from app.services.recheck import pre_handover
+
+    return pre_handover(handover_no)
+
+
+@router.get("/recheck/{inspection_no}/reconcile")
+def recheck_reconcile(inspection_no: str) -> dict[str, Any]:
+    """按检查编号对账：交割单、值班交班、在途办理、有效确认和资格。"""
+    from app.services.recheck import reconcile
+
+    return reconcile(inspection_no)
+
+
+@router.get("/recheck/{inspection_no}/conflict")
+def recheck_conflict(inspection_no: str) -> dict[str, Any]:
+    """两个账号确认冲突时，谁仍具备资格、各自拿到了什么。"""
+    from app.services.recheck import conflict
+
+    return conflict(inspection_no)
+
+
+@router.get("/recheck/{inspection_no}/records")
+def recheck_records(inspection_no: str) -> dict[str, Any]:
+    """打开原处理记录：有效办理结果、交班前有效检查、检查人和补交记录。"""
+    from app.services.recheck import records
+
+    return records(inspection_no)
+
+
+# ═══════════════════════════════════════════════════════════════
 # 通用 CRUD 端点（动态 /{module} 路由）
 # ═══════════════════════════════════════════════════════════════
 
@@ -291,5 +327,5 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)
 def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResult:
     service = require_service(module)
-    entry, message = service.run_action(entry_id, payload.action.strip())
-    return ActionResult(ok is not None, message=message, entry=entry)
+    entry, message = service.run_action(entry_id, payload.action.strip(), values=payload.values)
+    return ActionResult(ok=entry is not None, message=message, entry=entry)

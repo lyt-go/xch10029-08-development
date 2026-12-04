@@ -32,16 +32,24 @@ class Store:
 
     @contextmanager
     def edit(self, module):
+        with self.edit_many(module):
+            yield
+
+    @contextmanager
+    def edit_many(self, *modules):
+        """跨模块写事务：一次快照、一次提交，避免交接与复查结果各自写一半。"""
+        modules = tuple(modules)
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            records = self.read(db, module)
-            token = self.active.set((db, module, records))
+            records = {module: self.read(db, module) for module in modules}
+            token = self.active.set((db, modules, records))
             try:
-                yield
-                db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
-                )
+                yield records
+                for module in modules:
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(records[module], ensure_ascii=False), module),
+                    )
             finally:
                 self.active.reset(token)
 
@@ -59,6 +67,8 @@ class Store:
         active = self.active.get()
         if active:
             db, current, records = active
+            if isinstance(current, tuple):
+                return records[module] if module in records else self.read(db, module)
             return records if module == current else self.read(db, module)
         with closing(self.connect()) as db:
             return self.read(db, module)

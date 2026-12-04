@@ -1,6 +1,13 @@
 import { request } from './client'
 import { moduleMeta } from '@/data/modules'
-import type { ActionResult, EntryRow, OverviewResult, PageResult } from '@/data/types'
+import type {
+  ActionResult,
+  EntryRow,
+  OverviewResult,
+  PageResult,
+  RecheckConflict,
+  RecheckReconciliation,
+} from '@/data/types'
 
 export { moduleMeta }
 
@@ -38,12 +45,37 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  values: Record<string, string> = {},
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, values }),
   })
   return await response.json()
+}
+
+export async function reconcileInspection(no: string): Promise<RecheckReconciliation> {
+  const response = await request(`/api/recheck/${encodeURIComponent(no)}/reconcile`)
+  if (!response.ok) throw new Error('复查对账读取失败')
+  return await response.json() as RecheckReconciliation
+}
+
+export async function inspectionConflict(no: string): Promise<RecheckConflict> {
+  const response = await request(`/api/recheck/${encodeURIComponent(no)}/conflict`)
+  if (!response.ok) throw new Error('办理冲突读取失败')
+  return await response.json() as RecheckConflict
+}
+
+export async function inspectionRecords(no: string): Promise<RecheckReconciliation> {
+  const response = await request(`/api/recheck/${encodeURIComponent(no)}/records`)
+  if (!response.ok) throw new Error('原处理记录读取失败')
+  return await response.json() as RecheckReconciliation
+}
+
+export async function handoverRecords(handoverNo: string): Promise<Record<string, unknown>> {
+  const response = await request(`/api/recheck/handover/${encodeURIComponent(handoverNo)}`)
+  if (!response.ok) throw new Error('交接班回查失败')
+  return await response.json() as Record<string, unknown>
 }
 
 export async function downloadEntries(

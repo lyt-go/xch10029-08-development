@@ -39,5 +39,7 @@ const navItems = [
   { label: "卫星InSAR", path: "/satellite_insar" },
   { label: "科普宣传", path: "/public_education" },
   { label: "值班安排", path: "/duty_schedule" },
+  { label: "现场复查交割单", path: "/recheck_sheet" },
+  { label: "复查办理流水", path: "/recheck_attempt" },
 ]
 </script>
